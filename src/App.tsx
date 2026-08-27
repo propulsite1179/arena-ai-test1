@@ -7,6 +7,7 @@ import { Cursor } from './ui/Cursor';
 import { SystemMenu } from './ui/SystemMenu';
 import { Artifact } from './ui/Artifact';
 import { Grain } from './ui/Grain';
+import { Membrane } from './ui/Membrane';
 import { Experience } from './three/Experience';
 import { loadAssets, type LoadedAssets } from './systems/assets';
 import { interaction } from './systems/interaction';
@@ -167,10 +168,8 @@ export default function App(): React.JSX.Element {
 
   // re-entering from artifact
   useEffect(() => {
-    if (phase === 'experience' && singularityLock.current === false && runtime.progress < 0.05) {
-      // reset singularity trigger for another pass
-      const exp = expRef.current as unknown as { singularityFired?: boolean } | null;
-      if (exp && 'singularityFired' in exp) exp.singularityFired = false;
+    if (phase === 'experience' && runtime.progress < 0.05) {
+      expRef.current?.resetSingularity();
     }
   }, [phase]);
 
@@ -205,6 +204,7 @@ export default function App(): React.JSX.Element {
 
       {(phase === 'void' || phase === 'boot') && <Boot onInitialize={initialize} />}
 
+      <Membrane />
       <Captions />
       <Grain />
       <Hud />

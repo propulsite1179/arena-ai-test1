@@ -151,6 +151,11 @@ export class Experience {
     return this.chamber.grabbedCount;
   }
 
+  /** allow the ending to fire again after ENTER AGAIN */
+  resetSingularity(): void {
+    this.singularityFired = false;
+  }
+
   private onResize = (): void => {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.rig.resize(window.innerWidth / window.innerHeight);

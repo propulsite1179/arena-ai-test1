@@ -124,9 +124,12 @@ export class InnerWorld {
     const rands = new Float32Array(count);
 
     for (let i = 0; i < count; i++) {
-      const z = -40 - rand() * 270;
+      // two bands: the corridor (70%) and the deep field around the signal
+      // and collapse zones (30%) so the shredding happens on-screen.
+      const deep = i % 10 >= 7;
+      const z = deep ? -365 - rand() * 165 : -40 - rand() * 270;
       const ring = rand();
-      const radius = 16 + Math.pow(ring, 1.6) * 70;
+      const radius = (deep ? 22 : 16) + Math.pow(ring, 1.6) * 70;
       const angle = rand() * Math.PI * 2;
 
       dummy.position.set(
@@ -162,7 +165,7 @@ export class InnerWorld {
     u.uCamPos.value.copy(camPos);
     u.uRms.value = runtime.bands.rms;
     // hide entirely before descent and after singularity
-    this.mesh.visible = runtime.progress > 0.1 && runtime.progress < 0.93;
+    this.mesh.visible = runtime.progress > 0.1 && runtime.progress < 0.945;
   }
 
   dispose(): void {

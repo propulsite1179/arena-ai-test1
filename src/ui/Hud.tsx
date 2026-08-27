@@ -18,6 +18,7 @@ export function Hud(): React.JSX.Element {
   const depthRef = useRef<HTMLSpanElement>(null);
   const gravRef = useRef<HTMLSpanElement>(null);
   const barRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (phase !== 'experience') return;
@@ -43,14 +44,57 @@ export function Hud(): React.JSX.Element {
         barRef.current.style.transform = `scaleY(${runtime.progress})`;
       }
     }, 120);
-    return () => clearInterval(id);
+
+    // DOM → WORLD: as the singularity approaches, the interface itself is
+    // aspirated toward the convergence point at screen centre.
+    let raf = 0;
+    const corners = Array.from(
+      rootRef.current?.querySelectorAll<HTMLElement>('.hud-corner, .hud-progress') ?? [],
+    );
+    const centers = new WeakMap<HTMLElement, { x: number; y: number }>();
+    const suck = (): void => {
+      raf = requestAnimationFrame(suck);
+      const p = runtime.progress;
+      const t = Math.min(1, Math.max(0, (p - 0.9) / 0.06));
+      if (t <= 0) {
+        for (const c of corners) {
+          if (c.style.transform) {
+            c.style.transform = '';
+            c.style.opacity = '';
+            c.style.filter = '';
+          }
+          // cache untransformed centres while at rest
+          const r = c.getBoundingClientRect();
+          centers.set(c, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        }
+        return;
+      }
+      const e = t * t * t;
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      for (const c of corners) {
+        const base = centers.get(c);
+        if (!base) continue;
+        const ex = cx - base.x;
+        const ey = cy - base.y;
+        c.style.transform = `translate(${ex * e}px, ${ey * e}px) scale(${1 - e * 0.9}) rotate(${e * 25}deg)`;
+        c.style.opacity = String(1 - e);
+        c.style.filter = e > 0.2 ? `blur(${e * 4}px)` : '';
+      }
+    };
+    raf = requestAnimationFrame(suck);
+
+    return () => {
+      clearInterval(id);
+      cancelAnimationFrame(raf);
+    };
   }, [phase]);
 
   const on = phase === 'experience';
   const zoneName = ZONES[zone]?.name ?? '';
 
   return (
-    <div className={`layer hud ${on ? 'on' : ''}`} aria-hidden={!on}>
+    <div ref={rootRef} className={`layer hud ${on ? 'on' : ''}`} aria-hidden={!on}>
       <div className="hud-corner hud-tl">
         <span className="hud-null">NULL</span>
         <span className="hud-zone">
@@ -82,7 +126,11 @@ export function Hud(): React.JSX.Element {
       </div>
 
       {on && zone === 0 && (
-        <div className="hud-hint">SCROLL TO MOVE — YOU ARE NOT SCROLLING. YOU ARE MOVING.</div>
+        <div className="hud-hint">
+          {useExperience.getState().caps.touch
+            ? 'SWIPE UP — YOU ARE NOT SCROLLING. YOU ARE MOVING.'
+            : 'SCROLL TO MOVE — YOU ARE NOT SCROLLING. YOU ARE MOVING.'}
+        </div>
       )}
     </div>
   );
